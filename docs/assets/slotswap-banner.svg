@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="320" viewBox="0 0 1040 320" role="img" aria-labelledby="title desc">
+  <title id="title">slotswap — Deploy. Drain. Swap.</title>
+  <desc id="desc">Two installation slots connected by a switch, with slot A active and slot B ready.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#101c2c"/><stop offset="1" stop-color="#080f1c"/></linearGradient>
+    <linearGradient id="accent" x1="0" x2="1"><stop stop-color="#36e2b0"/><stop offset="1" stop-color="#64a5ff"/></linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#99b8dc" stroke-opacity=".065"/></pattern>
+  </defs>
+  <rect x="1" y="1" width="1038" height="318" rx="20" fill="url(#bg)" stroke="#304257"/>
+  <rect x="1" y="1" width="1038" height="318" rx="20" fill="url(#grid)"/>
+  <g font-family="ui-monospace, SFMono-Regular, Consolas, monospace">
+    <text x="54" y="54" font-size="12" letter-spacing="3" fill="#91a9c5">SAFEGUARDIAN / DEPLOYMENT TOOLS</text>
+    <g transform="translate(55 82)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="0" y="0" width="38" height="38" rx="8" stroke="#36e2b0"/>
+      <rect x="24" y="24" width="38" height="38" rx="8" stroke="#64a5ff"/>
+      <path d="M11 19h15m-4-4 4 4-4 4M51 43H36m4-4-4 4 4 4" stroke="#eaf5ff"/>
+    </g>
+    <text x="137" y="137" font-size="66" font-weight="700" letter-spacing="-4" fill="#f3f7fd">slotswap<tspan fill="#36e2b0">.</tspan></text>
+    <text x="55" y="193" font-size="23" font-weight="600" fill="#e1edfc">Deploy. Drain. Swap.</text>
+    <text x="55" y="225" font-size="14" fill="#a5b8d0">Graceful deployments for systemd services.</text>
+    <rect x="55" y="254" width="372" height="36" rx="7" fill="#0b1422" stroke="#2c4156"/>
+    <text x="70" y="277" font-size="14" fill="#36e2b0">$<tspan fill="#e1edfc"> pip install slotswap</tspan></text>
+    <g transform="translate(650 46)">
+      <rect width="333" height="228" rx="13" fill="#101d2d" stroke="#304257"/>
+      <text x="20" y="30" fill="#90a9c4" font-size="11" letter-spacing="1.5">DEPLOYMENT / A-B</text>
+      <rect x="20" y="49" width="293" height="61" rx="8" fill="#102d2c" stroke="#36e2b0"/>
+      <circle cx="40" cy="69" r="4" fill="#36e2b0"/><text x="52" y="73" font-size="12" fill="#a9f6df">SLOT A</text>
+      <text x="40" y="94" font-size="13" font-weight="600" fill="#f3f7fd">Current version</text>
+      <text x="296" y="73" text-anchor="end" font-size="10" fill="#36e2b0">LIVE</text>
+      <path d="M167 111v23m-6-6 6 6 6-6" fill="none" stroke="url(#accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="20" y="136" width="293" height="61" rx="8" fill="#14273f" stroke="#64a5ff"/>
+      <circle cx="40" cy="156" r="4" fill="#64a5ff"/><text x="52" y="160" font-size="12" fill="#a6caff">SLOT B</text>
+      <text x="40" y="181" font-size="13" font-weight="600" fill="#f3f7fd">Next version</text>
+      <text x="296" y="160" text-anchor="end" font-size="10" fill="#a6caff">READY</text>
+      <text x="166" y="215" text-anchor="middle" fill="#91a9c5" font-size="10">INSTALL → DRAIN → SWITCH → CHECK</text>
+    </g>
+  </g>
+</svg>
