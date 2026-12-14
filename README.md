@@ -12,7 +12,7 @@ Zero-impact deploys for systemd services on a single Linux host.
   automatically. `slotswap rollback` does the same by hand.
 - **Backup.** The data folder is archived before every deploy.
 
-It needs Python 3.9+ on your machine and bash, systemd and tar on the host. No agent, no daemon, no Docker.
+It needs Python 3.10+ on your machine and bash, systemd and tar on the host. No agent, no daemon, no Docker.
 
 ## Quick start
 
