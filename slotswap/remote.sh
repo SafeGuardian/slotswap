@@ -148,8 +148,8 @@ do_deploy() {
   done
   drain
   switch_to "$SLOT"
-  systemctl enable -q "$UNIT" ${SOCKET_UNITS[@]+"${SOCKET_UNITS[@]}"}
   if restart; then
+    systemctl enable -q "$UNIT" ${SOCKET_UNITS[@]+"${SOCKET_UNITS[@]}"} || say "warning: systemctl enable failed; the service may not start at boot"
     printf 'version=%s deployed=%s\n' "${VERSION:-unknown}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$S/.slotswap"
     say "slot $SLOT is live ($(systemctl is-active "$UNIT"))"
     return 0
