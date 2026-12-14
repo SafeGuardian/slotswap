@@ -75,16 +75,18 @@ drain() {  # asks the running process to finish its current work; only a process
 }
 
 restart() {  # with all sockets active systemd keeps the ports: new connections wait for the new process
-  local all=1 s t0
+  local all=1 s t0 u socks=()
   t0=$(now_ms)
+  # the sockets of the slot switch_to installed, which after a rollback may differ from this config's
+  for u in /etc/systemd/system/"$NAME"-*.socket; do [ -f "$u" ] && [[ "$u" != *@.socket ]] && socks+=("${u##*/}"); done  # a template has no instance to start
   # a version that kept crashing hits systemd's start limit, which would also refuse the next start
-  systemctl reset-failed "$UNIT" ${SOCKET_UNITS[@]+"${SOCKET_UNITS[@]}"} 2>/dev/null || true
-  for s in ${SOCKET_UNITS[@]+"${SOCKET_UNITS[@]}"}; do systemctl is-active -q "$s" || all=0; done
+  systemctl reset-failed "$UNIT" ${socks[@]+"${socks[@]}"} 2>/dev/null || true
+  for s in ${socks[@]+"${socks[@]}"}; do systemctl is-active -q "$s" || all=0; done
   if [ "$all" = 1 ]; then
     systemctl restart "$UNIT" || return 1
   else  # first deploy with sockets: the old process may still own the ports
     systemctl stop "$UNIT" 2>/dev/null || true
-    for s in ${SOCKET_UNITS[@]+"${SOCKET_UNITS[@]}"}; do systemctl start "$s" || return 1; done
+    for s in ${socks[@]+"${socks[@]}"}; do systemctl start "$s" || return 1; done
     systemctl start "$UNIT" || return 1
   fi
   if healthy; then say "restart gap $(( $(now_ms) - t0 )) ms"; return 0; fi
@@ -141,6 +143,12 @@ do_deploy() {
   (cd "$S" && run_hook "$INSTALL" "$S") || die "install failed in slot $SLOT; the running version is untouched"
   say "installed into slot $SLOT"
   if [ -n "$SUSER" ] && [ "$SUSER" != root ]; then chown -R "$SUSER:$(id -gn "$SUSER")" "$DATA" "$DRAIN_DIR"; fi
+  if [ -n "$LIVE" ] && [ ! -d "$PREFIX/slots/$LIVE/.units" ]; then  # a slot from before slotswap: keep its units for rollback
+    mkdir -p "$PREFIX/slots/$LIVE/.units"
+    for u in /etc/systemd/system/"$UNIT" /etc/systemd/system/"$NAME"-*.socket; do
+      [ -f "$u" ] && cp "$u" "$PREFIX/slots/$LIVE/.units/"
+    done
+  fi
   write_units "$S"
   for u in ${REPLACES[@]+"${REPLACES[@]}"}; do
     if systemctl is-enabled -q "$u" 2>/dev/null || systemctl is-active -q "$u" 2>/dev/null; then REPLACED+=("$u"); fi
