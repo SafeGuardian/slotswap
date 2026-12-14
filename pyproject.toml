@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "slotswap"
+version = "0.1.0"
+description = "Deploy a systemd service without disturbing its running work: two slots, ports held by systemd, drain and resume, health check with rollback."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = ["tomli>=1.1; python_version<'3.11'"]
+keywords = ["deploy", "systemd", "zero-downtime", "blue-green", "graceful-restart", "socket-activation"]
+classifiers = [
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Topic :: System :: Systems Administration",
+  "Topic :: Software Development :: Build Tools",
+]
+
+[project.urls]
+Homepage = "https://github.com/SafeGuardian/slotswap"
+
+[project.scripts]
+slotswap = "slotswap.cli:main"
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[tool.setuptools]
+packages = ["slotswap"]
+
+[tool.setuptools.package-data]
+slotswap = ["remote.sh"]
