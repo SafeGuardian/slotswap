@@ -78,7 +78,7 @@ restart() {  # with all sockets active systemd keeps the ports: new connections 
   local all=1 s t0 u socks=()
   t0=$(now_ms)
   # the sockets of the slot switch_to installed, which after a rollback may differ from this config's
-  for u in /etc/systemd/system/"$NAME"-*.socket; do [ -f "$u" ] && socks+=("${u##*/}"); done
+  for u in /etc/systemd/system/"$NAME"-*.socket; do [ -f "$u" ] && [[ "$u" != *@.socket ]] && socks+=("${u##*/}"); done  # a template has no instance to start
   # a version that kept crashing hits systemd's start limit, which would also refuse the next start
   systemctl reset-failed "$UNIT" ${socks[@]+"${socks[@]}"} 2>/dev/null || true
   for s in ${socks[@]+"${socks[@]}"}; do systemctl is-active -q "$s" || all=0; done
