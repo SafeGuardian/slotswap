@@ -95,6 +95,12 @@ def test_lifecycle(box, project, capfd):
     assert get(box) == "v1"
     assert deploy(box, project, "", action="rollback") != 0  # the failed slot is not a rollback target
 
+    # a new ExecStart that does not exist: the rollback brings back the old slot's unit too
+    assert deploy(box, project, "v4", "--set", 'service.exec="/nonexistent/app"') != 0
+    assert "rolled back to slot" in capfd.readouterr().err
+    assert get(box) == "v1"
+    assert "/nonexistent" not in sh(box, "systemctl cat hello")
+
     for _ in range(60):
         load = sh(box, "cat /tmp/load.out", check=False)
         if "ok " in load:

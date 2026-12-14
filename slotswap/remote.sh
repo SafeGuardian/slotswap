@@ -20,11 +20,20 @@ find_data() {  # the data folder: from the env file when it names one (service.d
 find_data
 
 live_slot() {
-  case "$(readlink -f "$PREFIX/current" 2>/dev/null || true)" in
-    "$PREFIX/slots/a") echo a ;; "$PREFIX/slots/b") echo b ;; *) echo "" ;;
+  local cur root
+  cur=$(readlink -f "$PREFIX/current" 2>/dev/null || true); root=$(readlink -f "$PREFIX" 2>/dev/null || echo "$PREFIX")
+  case "$cur" in
+    "$root/slots/a") echo a ;; "$root/slots/b") echo b ;; *) echo "" ;;
   esac
 }
-switch_to() { ln -sfn "$PREFIX/slots/$1" "$PREFIX/current.new" && mv -T "$PREFIX/current.new" "$PREFIX/current"; }
+switch_to() {  # the slot's own units go live with it, so a rollback also gets its previous ExecStart back
+  local u
+  if [ -d "$PREFIX/slots/$1/.units" ]; then
+    for u in "$PREFIX/slots/$1/.units"/*; do [ -f "$u" ] && cp "$u" /etc/systemd/system/; done
+    systemctl daemon-reload
+  fi
+  ln -sfn "$PREFIX/slots/$1" "$PREFIX/current.new" && mv -T "$PREFIX/current.new" "$PREFIX/current"
+}
 now_ms() { echo $(( $(date +%s%N) / 1000000 )); }
 
 probe() {
@@ -40,7 +49,7 @@ healthy() {  # the service runs the new version and, if a URL is set, answers it
     sleep 2; systemctl is-active -q "$UNIT"; return
   fi
   while :; do
-    probe >/dev/null 2>&1 && return 0
+    systemctl is-active -q "$UNIT" && probe >/dev/null 2>&1 && return 0
     [ "$(date +%s)" -ge "$end" ] && return 1
     sleep 0.3
   done
@@ -68,11 +77,11 @@ restart() {  # with all sockets active systemd keeps the ports: new connections 
   systemctl reset-failed "$UNIT" ${SOCKET_UNITS[@]+"${SOCKET_UNITS[@]}"} 2>/dev/null || true
   for s in ${SOCKET_UNITS[@]+"${SOCKET_UNITS[@]}"}; do systemctl is-active -q "$s" || all=0; done
   if [ "$all" = 1 ]; then
-    systemctl restart "$UNIT"
+    systemctl restart "$UNIT" || return 1
   else  # first deploy with sockets: the old process may still own the ports
     systemctl stop "$UNIT" 2>/dev/null || true
-    for s in ${SOCKET_UNITS[@]+"${SOCKET_UNITS[@]}"}; do systemctl start "$s"; done
-    systemctl start "$UNIT"
+    for s in ${SOCKET_UNITS[@]+"${SOCKET_UNITS[@]}"}; do systemctl start "$s" || return 1; done
+    systemctl start "$UNIT" || return 1
   fi
   if healthy; then say "restart gap $(( $(now_ms) - t0 )) ms"; return 0; fi
   return 1
@@ -91,11 +100,11 @@ backup() {
   fi
 }
 
-write_units() {
-  local i
-  printf '%s' "${SERVICE_UNIT//"$DATA_TOKEN"/$DATA}" > "/etc/systemd/system/$UNIT"
-  for i in "${!SOCKET_UNITS[@]}"; do printf '%s' "${SOCKET_TEXTS[$i]}" > "/etc/systemd/system/${SOCKET_UNITS[$i]}"; done
-  systemctl daemon-reload
+write_units() {  # $1: slot folder; installed by switch_to
+  local i d="$1/.units"
+  rm -rf "$d"; mkdir -p "$d"
+  printf '%s' "${SERVICE_UNIT//"$DATA_TOKEN"/$DATA}" > "$d/$UNIT"
+  for i in "${!SOCKET_UNITS[@]}"; do printf '%s' "${SOCKET_TEXTS[$i]}" > "$d/${SOCKET_UNITS[$i]}"; done
 }
 
 run_hook() {  # $1: commands; runs in its own bash so `set -e` holds for every line
@@ -104,8 +113,15 @@ run_hook() {  # $1: commands; runs in its own bash so `set -e` holds for every l
     bash -eo pipefail -c "${1//"$DATA_TOKEN"/$DATA}" </dev/null
 }
 
+lock() {  # one deploy or rollback at a time per service
+  mkdir -p "$PREFIX"
+  exec 9>"$PREFIX/.lock"
+  if command -v flock >/dev/null 2>&1; then flock -n 9 || die "another deploy or rollback of $NAME is running"; fi
+}
+
 do_deploy() {
-  local IN LIVE SLOT S
+  local IN LIVE SLOT S u REPLACED=()
+  lock
   IN=$(mktemp -d); tar xzf - -C "$IN"
   run_hook "$BEFORE" || die "hooks.before failed, nothing changed"
   find_data  # hooks.before may have just created the env file
@@ -121,11 +137,14 @@ do_deploy() {
   (cd "$S" && run_hook "$INSTALL" "$S") || die "install failed in slot $SLOT; the running version is untouched"
   say "installed into slot $SLOT"
   if [ -n "$SUSER" ] && [ "$SUSER" != root ]; then chown -R "$SUSER:$(id -gn "$SUSER")" "$DATA" "$DRAIN_DIR"; fi
-  write_units
-  for u in ${REPLACES[@]+"${REPLACES[@]}"}; do systemctl disable -q --now "$u" 2>/dev/null || true; done
-  systemctl enable -q "$UNIT" ${SOCKET_UNITS[@]+"${SOCKET_UNITS[@]}"}
+  write_units "$S"
+  for u in ${REPLACES[@]+"${REPLACES[@]}"}; do
+    if systemctl is-enabled -q "$u" 2>/dev/null || systemctl is-active -q "$u" 2>/dev/null; then REPLACED+=("$u"); fi
+    systemctl disable -q --now "$u" 2>/dev/null || true
+  done
   drain
   switch_to "$SLOT"
+  systemctl enable -q "$UNIT" ${SOCKET_UNITS[@]+"${SOCKET_UNITS[@]}"}
   if restart; then
     printf 'version=%s deployed=%s\n' "${VERSION:-unknown}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$S/.slotswap"
     say "slot $SLOT is live ($(systemctl is-active "$UNIT"))"
@@ -138,11 +157,17 @@ do_deploy() {
     if restart; then die "rolled back to slot $LIVE"; fi
     die "rolled back to slot $LIVE, but it is not healthy either"
   fi
+  if [ ${#REPLACED[@]} -gt 0 ]; then
+    systemctl disable -q --now "$UNIT" ${SOCKET_UNITS[@]+"${SOCKET_UNITS[@]}"} 2>/dev/null || true
+    systemctl enable -q --now "${REPLACED[@]}" 2>/dev/null || true
+    die "no previous version to roll back to; started ${REPLACED[*]} again"
+  fi
   die "no previous version to roll back to"
 }
 
 do_rollback() {
   local LIVE OTHER
+  lock
   LIVE=$(live_slot); [ -n "$LIVE" ] || die "nothing is deployed in $PREFIX"
   if [ "$LIVE" = a ]; then OTHER=b; else OTHER=a; fi
   [ -f "$PREFIX/slots/$OTHER/.slotswap" ] || die "slot $OTHER holds no version that was healthy"
