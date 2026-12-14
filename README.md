@@ -1,21 +1,30 @@
 <div align="center">
 
-# ◈ slotswap
+<a href="https://github.com/SafeGuardian/slotswap"><img src="https://raw.githubusercontent.com/SafeGuardian/slotswap/main/docs/assets/slotswap-banner.svg" alt="slotswap — Deploy. Drain. Swap." width="960"></a>
 
-**Deploy. Drain. Swap.**
+<h3>Graceful deployments. Native Linux primitives. No extra infrastructure.</h3>
 
-Graceful blue-green deployments for systemd services on a single Linux host.
+[![PyPI version](https://img.shields.io/pypi/v/slotswap?style=flat-square&logo=pypi&logoColor=white&color=16866b)](https://pypi.org/project/slotswap/)
+[![PyPI downloads](https://img.shields.io/pypi/dm/slotswap?style=flat-square&logo=pypi&logoColor=white&color=3776AB)](https://pypi.org/project/slotswap/)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
+[![License](https://img.shields.io/badge/License-MIT-64748B?style=flat-square)](https://github.com/SafeGuardian/slotswap/blob/main/LICENSE)
 
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![Linux](https://img.shields.io/badge/Platform-Linux-18181B?style=flat-square&logo=linux&logoColor=white)](https://www.kernel.org/)
-[![systemd](https://img.shields.io/badge/Runtime-systemd-30A46C?style=flat-square)](https://systemd.io/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-64748B?style=flat-square)](LICENSE)
+[![systemd](https://img.shields.io/badge/Runtime-systemd-16866b?style=flat-square)](https://systemd.io/)
+[![GitHub stars](https://img.shields.io/github/stars/SafeGuardian/slotswap?style=flat-square&logo=github&color=e5a93d)](https://github.com/SafeGuardian/slotswap/stargazers)
+[![GitHub issues](https://img.shields.io/github/issues/SafeGuardian/slotswap?style=flat-square&logo=github&color=64748B)](https://github.com/SafeGuardian/slotswap/issues)
 
-**No resident deployment agent · No daemon · No Docker required**
+**A/B installation slots · Socket activation · Graceful drain · Health-gated rollback**
 
-[Quick start](#quick-start) · [Architecture](#architecture) · [Configuration](#configuration) · [Integration](#application-integration) · [Development](#development)
+[Get started](#quick-start) &nbsp;·&nbsp; [Architecture](#architecture) &nbsp;·&nbsp; [CLI](#command-reference) &nbsp;·&nbsp; [Configuration](#configuration) &nbsp;·&nbsp; [Integration](#application-integration)
+
+[PyPI](https://pypi.org/project/slotswap/) &nbsp;·&nbsp; [Source code](https://github.com/SafeGuardian/slotswap) &nbsp;·&nbsp; [Report an issue](https://github.com/SafeGuardian/slotswap/issues)
 
 </div>
+
+```bash
+pip install slotswap
+```
 
 ---
 
@@ -23,7 +32,7 @@ Graceful blue-green deployments for systemd services on a single Linux host.
 
 A deployment should not interrupt a service while its replacement is being installed. **slotswap** prepares the next version in a separate installation slot, lets the running process drain its work, and switches to the new version only when installation is complete.
 
-It uses native Linux primitives: systemd socket activation, an atomic symlink replacement, process signals and a small shell script executed on the target host.
+It uses native Linux primitives: systemd socket activation, an atomic symlink replacement, process signals and a small shell script executed on the target host. **No resident deployment agent, no daemon, no Docker required.**
 
 | Capability | How it works |
 | :--- | :--- |
@@ -37,15 +46,43 @@ It uses native Linux primitives: systemd socket activation, an atomic symlink re
 > [!NOTE]
 > slotswap minimizes deployment disruption; it does not guarantee uninterrupted existing connections or lossless work without application cooperation. See [Operational limits](#operational-limits).
 
+### Built for
+
+| API services | Background workers | Self-hosted tools |
+| :--- | :--- | :--- |
+| Keep systemd listening sockets available while the application restarts. | Finish or checkpoint long-running jobs before switching versions. | Deploy to a single Linux host without an additional orchestration stack. |
+
 ## Quick start
 
 **Requirements:** Python 3.10+ on the control machine; Linux with systemd, Bash, tar and root privileges on the target. For remote deployments, SSH is required. HTTP health checks use curl, wget or Python 3 on the host.
 
 ### 01 · Install
 
+Install the published package from [PyPI](https://pypi.org/project/slotswap/):
+
 ```bash
+pip install slotswap
+slotswap --version
+```
+
+<details>
+<summary><strong>Alternative installation methods</strong></summary>
+
+```bash
+# Isolated CLI installation (recommended on externally managed Python environments)
+pipx install slotswap
+
+# Or use uv
+uv tool install slotswap
+
+# Upgrade an existing pip installation
+pip install --upgrade slotswap
+
+# Install the development version directly from GitHub
 pip install git+https://github.com/SafeGuardian/slotswap
 ```
+
+</details>
 
 ### 02 · Configure
 
@@ -79,6 +116,8 @@ slotswap rollback root@myhost
 ```
 
 ## Architecture
+
+**Prepare → Drain → Switch → Verify**
 
 ```mermaid
 flowchart TD
@@ -311,7 +350,7 @@ slotswap signals the service only if `drain.pid` matches the systemd main PID. T
 > [!IMPORTANT]
 > When the drain timeout expires, slotswap proceeds with the restart even if work is unfinished. Set an appropriate timeout and implement checkpointing for jobs that cannot finish within it.
 
-See [`examples/hello`](examples/hello) for a complete standard-library service with socket activation, a drain-aware job endpoint and deployment configuration.
+See [`examples/hello`](https://github.com/SafeGuardian/slotswap/tree/main/examples/hello) for a complete standard-library service with socket activation, a drain-aware job endpoint and deployment configuration.
 
 ## Operational limits
 
@@ -343,14 +382,14 @@ Integration tests require Docker capable of running a privileged `jrei/systemd-u
 
 | Path | Purpose |
 | :--- | :--- |
-| [`slotswap/`](slotswap) | Python CLI, configuration, rendering and application helpers. |
-| [`slotswap/remote.sh`](slotswap/remote.sh) | Target-side deployment, backup, drain and rollback logic. |
-| [`examples/hello/`](examples/hello) | Example service and deploy configuration. |
-| [`tests/`](tests) | Unit and integration tests. |
+| [`slotswap/`](https://github.com/SafeGuardian/slotswap/tree/main/slotswap) | Python CLI, configuration, rendering and application helpers. |
+| [`slotswap/remote.sh`](https://github.com/SafeGuardian/slotswap/blob/main/slotswap/remote.sh) | Target-side deployment, backup, drain and rollback logic. |
+| [`examples/hello/`](https://github.com/SafeGuardian/slotswap/tree/main/examples/hello) | Example service and deploy configuration. |
+| [`tests/`](https://github.com/SafeGuardian/slotswap/tree/main/tests) | Unit and integration tests. |
 
 ## License
 
-Released under the [MIT License](LICENSE).
+Released under the [MIT License](https://github.com/SafeGuardian/slotswap/blob/main/LICENSE).
 
 ---
 
@@ -359,5 +398,7 @@ Released under the [MIT License](LICENSE).
 **slotswap** · A project by [SafeGuardian](https://github.com/SafeGuardian)
 
 Deploy with less disruption. Keep the previous version within reach.
+
+[Install from PyPI](https://pypi.org/project/slotswap/) · [Star on GitHub](https://github.com/SafeGuardian/slotswap) · [Report an issue](https://github.com/SafeGuardian/slotswap/issues)
 
 </div>
