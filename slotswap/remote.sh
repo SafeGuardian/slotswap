@@ -29,6 +29,10 @@ live_slot() {
 switch_to() {  # the slot's own units go live with it, so a rollback also gets its previous ExecStart back
   local u
   if [ -d "$PREFIX/slots/$1/.units" ]; then
+    for u in /etc/systemd/system/"$NAME"-*.socket; do  # a socket the target slot does not have would hold its port
+      [ -f "$u" ] && [ ! -f "$PREFIX/slots/$1/.units/${u##*/}" ] || continue
+      systemctl disable -q --now "${u##*/}" 2>/dev/null || true; rm -f "$u"
+    done
     for u in "$PREFIX/slots/$1/.units"/*; do [ -f "$u" ] && cp "$u" /etc/systemd/system/; done
     systemctl daemon-reload
   fi
