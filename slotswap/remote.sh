@@ -141,6 +141,12 @@ do_deploy() {
   (cd "$S" && run_hook "$INSTALL" "$S") || die "install failed in slot $SLOT; the running version is untouched"
   say "installed into slot $SLOT"
   if [ -n "$SUSER" ] && [ "$SUSER" != root ]; then chown -R "$SUSER:$(id -gn "$SUSER")" "$DATA" "$DRAIN_DIR"; fi
+  if [ -n "$LIVE" ] && [ ! -d "$PREFIX/slots/$LIVE/.units" ]; then  # a slot from before slotswap: keep its units for rollback
+    mkdir -p "$PREFIX/slots/$LIVE/.units"
+    for u in /etc/systemd/system/"$UNIT" /etc/systemd/system/"$NAME"-*.socket; do
+      [ -f "$u" ] && cp "$u" "$PREFIX/slots/$LIVE/.units/"
+    done
+  fi
   write_units "$S"
   for u in ${REPLACES[@]+"${REPLACES[@]}"}; do
     if systemctl is-enabled -q "$u" 2>/dev/null || systemctl is-active -q "$u" 2>/dev/null; then REPLACED+=("$u"); fi

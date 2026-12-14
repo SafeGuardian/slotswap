@@ -101,6 +101,12 @@ def test_lifecycle(box, project, capfd):
     assert get(box) == "v1"
     assert "/nonexistent" not in sh(box, "systemctl cat hello")
 
+    # a live slot from before slotswap has no saved units: the deploy saves the installed ones for the rollback
+    sh(box, "rm -rf $(readlink -f /opt/hello/current)/.units")
+    assert deploy(box, project, "v5", "--set", 'service.exec="/nonexistent/app"') != 0
+    assert get(box) == "v1"
+    assert "/nonexistent" not in sh(box, "systemctl cat hello")
+
     for _ in range(60):
         load = sh(box, "cat /tmp/load.out", check=False)
         if "ok " in load:
