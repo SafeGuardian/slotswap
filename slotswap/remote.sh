@@ -114,7 +114,7 @@ write_units() {  # $1: slot folder; installed by switch_to
 run_hook() {  # $1: commands; runs in its own bash so `set -e` holds for every line
   [ -n "$1" ] || return 0
   NAME="$NAME" PREFIX="$PREFIX" DATA="$DATA" ENV_FILE="$ENV_FILE" SERVICE_USER="$SUSER" SLOT_DIR="${2:-}" \
-    bash -eo pipefail -c "${1//"$DATA_TOKEN"/$DATA}" </dev/null
+    bash -eo pipefail -c "${1//"$DATA_TOKEN"/$DATA}" </dev/null 9>&-  # a background process must not keep the deploy lock
 }
 
 lock() {  # one deploy or rollback at a time per service
