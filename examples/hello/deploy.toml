@@ -1,0 +1,16 @@
+# Example: a stdlib-only service. The slotswap package is shipped next to app.py for its Drain helper;
+# a real app would install slotswap (or reimplement the 3-step drain protocol) in [install].
+name = "hello"
+include = ["app.py", "VERSION", "slotswap"]
+
+[service]
+exec = "/usr/bin/python3 {current}/src/app.py"
+environment = { PYTHONPATH = "{current}/src", PYTHONUNBUFFERED = "1" }
+sockets = [{ name = "web", listen = "127.0.0.1:8090" }]
+
+[drain]
+timeout = 120
+
+[health]
+url = "http://127.0.0.1:8090/"
+timeout = 20
