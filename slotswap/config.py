@@ -162,8 +162,8 @@ def parse(raw: dict, root: Path) -> Config:
     c.environment = {_str(k, "service.environment key"): _str(str(v), f"service.environment.{k}") for k, v in env.items()}
     c.stop_timeout = _int(svc.get("stop_timeout", 60), "service.stop_timeout")
     c.kill_mode = _str(svc.get("kill_mode", ""), "service.kill_mode")
-    if c.kill_mode not in ("", "control-group", "mixed", "process"):
-        raise ConfigError("service.kill_mode: control-group, mixed or process")
+    if c.kill_mode not in ("", "control-group", "mixed"):  # "process" would leave workers that a rollback cannot stop
+        raise ConfigError("service.kill_mode: control-group or mixed")
     c.replaces = _list(svc.get("replaces", []), "service.replaces")
     for s in svc.get("sockets", []):
         if not isinstance(s, dict) or set(s) - {"name", "listen"} or not s.get("name") or not s.get("listen"):
