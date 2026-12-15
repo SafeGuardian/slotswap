@@ -39,6 +39,7 @@ class Config:
     env_file: str = ""
     environment: dict[str, str] = field(default_factory=dict)
     stop_timeout: int = 60
+    kill_mode: str = ""
     replaces: list[str] = field(default_factory=list)
     sockets: list[Socket] = field(default_factory=list)
     install: str = ""
@@ -56,7 +57,7 @@ class Config:
 
 SCHEMA = {
     "": {"name", "include", "exclude", "prefix", "service", "install", "hooks", "drain", "health", "backup"},
-    "service": {"exec", "description", "user", "data", "data_env", "env_file", "environment", "stop_timeout", "replaces", "sockets"},
+    "service": {"exec", "description", "user", "data", "data_env", "env_file", "environment", "stop_timeout", "kill_mode", "replaces", "sockets"},
     "install": {"commands"},
     "hooks": {"before"},
     "drain": {"signal", "timeout", "dir"},
@@ -160,6 +161,9 @@ def parse(raw: dict, root: Path) -> Config:
         raise ConfigError("service.environment must be a table")
     c.environment = {_str(k, "service.environment key"): _str(str(v), f"service.environment.{k}") for k, v in env.items()}
     c.stop_timeout = _int(svc.get("stop_timeout", 60), "service.stop_timeout")
+    c.kill_mode = _str(svc.get("kill_mode", ""), "service.kill_mode")
+    if c.kill_mode not in ("", "control-group", "mixed", "process"):
+        raise ConfigError("service.kill_mode: control-group, mixed or process")
     c.replaces = _list(svc.get("replaces", []), "service.replaces")
     for s in svc.get("sockets", []):
         if not isinstance(s, dict) or set(s) - {"name", "listen"} or not s.get("name") or not s.get("listen"):

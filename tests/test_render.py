@@ -34,6 +34,9 @@ def test_units(tmp_path):
     u = service_unit(c)
     assert "ExecStart=/opt/app/current/venv/bin/app --data " + DATA in u
     assert "User=svc" in u and "Requires=app-web.socket" in u and "EnvironmentFile=/etc/app.env" in u
+    assert "KillMode" not in u
+    c.kill_mode = "mixed"
+    assert "TimeoutStopSec=60\nKillMode=mixed\n" in service_unit(c)
     assert 'Environment="A=say \\"hi\\" 100%%"' in u and f'Environment="SLOTSWAP_STATE={DATA}"' in u
     s = socket_units(c)["app-web.socket"]
     assert "ListenStream=127.0.0.1:8080" in s and "FileDescriptorName=web" in s and "Service=app.service" in s

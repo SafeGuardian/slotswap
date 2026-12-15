@@ -38,8 +38,10 @@ def service_unit(c: Config) -> str:
         lines.append(f"EnvironmentFile={c.env_file}")
     env = {"SLOTSWAP_STATE": c.drain_dir or DATA, **{k: _sub(v, c) for k, v in c.environment.items()}}
     lines += [_env_value(k, v) for k, v in env.items()]
-    lines += [f"ExecStart={_sub(c.exec, c)}", "Restart=on-failure", "RestartSec=2", f"TimeoutStopSec={c.stop_timeout}",
-              "", "[Install]", "WantedBy=multi-user.target", ""]
+    lines += [f"ExecStart={_sub(c.exec, c)}", "Restart=on-failure", "RestartSec=2", f"TimeoutStopSec={c.stop_timeout}"]
+    if c.kill_mode:
+        lines.append(f"KillMode={c.kill_mode}")
+    lines += ["", "[Install]", "WantedBy=multi-user.target", ""]
     return "\n".join(lines)
 
 

@@ -282,6 +282,7 @@ data_env = ["MYAPP_DATA"]             # resolve data path from env_file
 env_file = "/etc/myapp.env"
 environment = { LOG_LEVEL = "info" }
 stop_timeout = 60                    # systemd stop timeout in seconds
+kill_mode = "mixed"                  # SIGTERM to the main process, SIGKILL to what is left once it exits
 replaces = ["myapp-old"]             # stop/disable legacy units on migration
 
 [drain]

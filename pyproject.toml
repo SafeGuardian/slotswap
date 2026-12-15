@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "slotswap"
-version = "0.1.1"
+version = "0.1.2"
 description = "Deploy a systemd service without disturbing its running work: two slots, ports held by systemd, drain and resume, health check with rollback."
 readme = "README.md"
 license = { text = "MIT" }
